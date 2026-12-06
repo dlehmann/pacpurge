@@ -22,7 +22,8 @@ Steam games and browser web apps.
 
 - Lists every program from your start menu with icon, package name, size and
   origin. Critical system packages (Plasma, systemd, kernel, …) are hidden so
-  you can't break your desktop by accident.
+  you can't break your desktop by accident. Entries you removed with the KDE
+  menu editor are hidden as well, just like in the start menu.
 - Removes each kind of program the right way:
 
   | Origin | How it's removed |

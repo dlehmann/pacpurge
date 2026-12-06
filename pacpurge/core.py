@@ -8,6 +8,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -143,6 +144,38 @@ def resolve_exec(exec_line: str) -> Path | None:
 
 def _in_home(path: Path) -> bool:
     return path != HOME and HOME in path.parents
+
+
+def menu_hidden_ids() -> set[str]:
+    """Desktop ids the user removed from the start menu with the menu editor.
+
+    The KDE menu editor doesn't delete the .desktop file: it adds an <Exclude>
+    rule to ~/.config/menus/applications-kmenuedit.menu and lists the entry
+    in a pseudo menu called ".hidden". Moving an entry to another folder also
+    excludes it from the old one, but includes it in the new one, so only
+    entries that are excluded and not included anywhere else count as hidden.
+    """
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or str(HOME / ".config")) / "menus"
+    excluded: set[str] = set()
+    included: set[str] = set()
+
+    def walk(menu: ElementTree.Element, hidden_menu: bool) -> None:
+        name = (menu.findtext("Name") or "").strip()
+        hidden_menu = hidden_menu or name == ".hidden"
+        for rule in menu.findall("Include"):
+            target = excluded if hidden_menu else included
+            target.update((f.text or "").strip() for f in rule.iter("Filename"))
+        for rule in menu.findall("Exclude"):
+            excluded.update((f.text or "").strip() for f in rule.iter("Filename"))
+        for child in menu.findall("Menu"):
+            walk(child, hidden_menu)
+
+    for path in sorted(config.rglob("*.menu")) if config.is_dir() else []:
+        try:
+            walk(ElementTree.parse(path).getroot(), False)
+        except (ElementTree.ParseError, OSError):
+            continue
+    return excluded - included - {""}
 
 
 def application_dirs() -> list[Path]:
@@ -355,6 +388,7 @@ def list_apps() -> list[App]:
     packages, flatpaks and everything in the user's own applications folder.
     Desktop files shadowed by an earlier directory are skipped."""
     seen: set[str] = set()
+    hidden = menu_hidden_ids()
     candidates: list[tuple[str, Path, dict[str, str]]] = []
     for base in application_dirs():
         for path in sorted(base.rglob("*.desktop")):
@@ -366,6 +400,8 @@ def list_apps() -> list[App]:
             if entry.get("Type") != "Application":
                 continue
             if entry.get("NoDisplay", "").lower() == "true" or entry.get("Hidden", "").lower() == "true":
+                continue
+            if desktop_id in hidden:
                 continue
             candidates.append((desktop_id, path, entry))
 
@@ -403,7 +439,7 @@ def list_apps() -> list[App]:
             apps.append(App(**common, source="aur" if pkg in foreign else "pacman",
                             package=pkg, size=sizes.get(pkg, 0)))
 
-    apps.extend(user_menu_apps(seen))
+    apps.extend(a for a in user_menu_apps(seen) if a.desktop_id not in hidden)
     apps.sort(key=lambda a: a.name.lower())
     return apps
 
