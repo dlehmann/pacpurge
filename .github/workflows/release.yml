@@ -1,0 +1,51 @@
+name: Release
+
+# Builds the pacman package and publishes it as a GitHub release whenever a
+# version tag like v1.2.3 is pushed.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git github-cli python pyside6 polkit
+
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Check version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkgver=$(. ./PKGBUILD && echo "$pkgver")
+          appver=$(python -c "import pacpurge; print(pacpurge.__version__)")
+          echo "tag=$tag PKGBUILD=$pkgver pacpurge=$appver"
+          if [ "$tag" != "$pkgver" ] || [ "$tag" != "$appver" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pkgver ($pkgver) and __version__ ($appver)"
+            exit 1
+          fi
+
+      - name: Build package
+        run: |
+          # makepkg refuses to run as root.
+          useradd --create-home builder
+          chown -R builder: .
+          su builder -c "makepkg --noconfirm"
+          sha256sum pacpurge-*.pkg.tar.zst > sha256sums.txt
+          cat sha256sums.txt
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" pacpurge-*.pkg.tar.zst sha256sums.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "pacpurge ${GITHUB_REF_NAME#v}" \
+            --generate-notes
