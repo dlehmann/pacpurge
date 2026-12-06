@@ -28,6 +28,10 @@ those leftovers, shows them to you and removes them together with the package.
 - Leftovers that might belong to another program are marked **unsure** and
   are not ticked by default.
 - Leftovers go to the trash by default, so you can restore them.
+- Follow the removal step by step: password, packages, Flatpaks and
+  leftovers, with the current package and pacman's full output one click
+  away. Afterwards a summary shows what was removed and how much space was
+  freed. If pacman fails, the leftovers of the affected programs are kept.
 - English and German user interface (picked automatically from your system
   language).
 
@@ -132,7 +136,9 @@ that was removed by mistake.
 
 ```
 pacpurge/core.py          finding programs, packages and leftovers
-pacpurge/gui.py           Qt user interface
+pacpurge/gui.py           main window and confirmation dialog
+pacpurge/progress.py      progress view and summary shown while removing
+pacpurge/widgets.py       small shared widget helpers
 pacpurge/i18n.py          German translation
 data/                     .desktop file and icons
 PKGBUILD                  package build script

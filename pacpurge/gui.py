@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import QFile, QObject, QProcess, QSize, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QFont, QIcon, QPalette
+from PySide6.QtCore import QObject, QSize, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QFont, QIcon
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
@@ -16,6 +15,8 @@ from PySide6.QtWidgets import (
 
 from . import core
 from .i18n import tr
+from .progress import RemovalView
+from .widgets import app_icon, bold_label, names, secondary_label
 
 APP_ICON = "pacpurge"
 
@@ -50,24 +51,12 @@ def run_in_thread(parent: QObject, fn: Callable[[], object],
     thread.start()
 
 
-def app_icon(name: str) -> QIcon:
-    if name and Path(name).is_absolute():
-        return QIcon(name)
-    return QIcon.fromTheme(name, QIcon.fromTheme("application-x-executable"))
-
-
 def pacpurge_icon() -> QIcon:
     """The installed theme icon, or the one from the source tree when running
     without installing (e.g. `python -m pacpurge`)."""
     source_icon = Path(__file__).resolve().parent.parent / "data" / "pacpurge.svg"
     fallback = QIcon(str(source_icon)) if source_icon.is_file() else QIcon.fromTheme("edit-delete")
     return QIcon.fromTheme(APP_ICON, fallback)
-
-
-def secondary_label(text: str) -> QLabel:
-    label = QLabel(text)
-    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
-    return label
 
 
 def pill(text: str, warning: bool = False) -> QLabel:
@@ -243,14 +232,6 @@ class MainWindow(QMainWindow):
 # Confirmation dialog
 # --------------------------------------------------------------------------
 
-def bold_label(text: str) -> QLabel:
-    label = QLabel(text)
-    bold = label.font()
-    bold.setWeight(QFont.Weight.DemiBold)
-    label.setFont(bold)
-    return label
-
-
 def section_title(icon: str, text: str) -> QWidget:
     widget = QWidget()
     layout = QHBoxLayout(widget)
@@ -260,10 +241,6 @@ def section_title(icon: str, text: str) -> QWidget:
     layout.addWidget(pic)
     layout.addWidget(bold_label(text), 1)
     return widget
-
-
-def names(apps: list[core.App]) -> str:
-    return ", ".join(a.name for a in apps)
 
 
 class PlanDialog(QDialog):
@@ -282,10 +259,15 @@ class PlanDialog(QDialog):
             self.setWindowTitle(tr("Remove {n} programs completely", n=len(apps)))
         self.resize(580, 480 if len(apps) == 1 else 560)
 
+        self.removal: RemovalView | None = None
         self.layout_ = QVBoxLayout(self)
         self.status = QLabel(tr("Scanning…"))
         self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.layout_.addWidget(self.status, 1)
+        # Page 0: what will be removed; page 1: progress and summary.
+        self.pages = QStackedWidget()
+        self.pages.hide()
+        self.layout_.addWidget(self.pages, 1)
         run_in_thread(self, lambda: core.build_plan(apps), self.on_plan)
 
     # -- building the view ---------------------------------------------
@@ -328,7 +310,11 @@ class PlanDialog(QDialog):
     def on_plan(self, plan: core.Plan) -> None:
         self.plan = plan
         self.status.hide()
-        lay = self.layout_
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.pages.addWidget(page)
+        self.pages.show()
         lay.addLayout(self.header())
 
         lay.addWidget(section_title("package-x-generic",
@@ -439,80 +425,32 @@ class PlanDialog(QDialog):
         if not remove_packages and not leftovers:
             QMessageBox.information(self, self.windowTitle(), tr("Nothing selected."))
             return
-        self.remove_button.setEnabled(False)
-        self.remove_button.setText(tr("Removing…"))
-        self._leftovers = leftovers
-        self._failed_apps: set[str] = set()
-        self._steps: list[core.Step] = []
-        if remove_packages:
-            include_dependents = bool(self.dependents_box and self.dependents_box.isChecked())
-            self._steps = core.removal_steps(self.plan, include_dependents)
-        self.next_step()
+        include_dependents = bool(self.dependents_box and self.dependents_box.isChecked())
+        self.remove_button.setDefault(False)
+        self.removal = RemovalView(self.plan, remove_packages, include_dependents,
+                                   leftovers, self.trash_box.isChecked())
+        self.removal.finished.connect(self.on_removal_finished)
+        self.removal.close_requested.connect(self.accept)
+        self.pages.addWidget(self.removal)
+        self.pages.setCurrentWidget(self.removal)
+        self.removal.start()
 
-    def next_step(self) -> None:
-        if not self._steps:
-            self.finish_leftovers()
-            return
-        self._step = self._steps.pop(0)
-        self.process = QProcess(self)
-        self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        self.process.finished.connect(self.on_step_finished)
-        self.process.start(self._step.command[0], self._step.command[1:])
+    def on_removal_finished(self, removed: bool) -> None:
+        self.removed = removed
 
-    def on_step_finished(self, exit_code: int, _status) -> None:
-        output = bytes(self.process.readAll()).decode(errors="replace").strip()
-        if exit_code != 0:
-            self._failed_apps.update(a.desktop_id for a in self._step.apps)
-            box = QMessageBox(QMessageBox.Icon.Warning, tr("Removal failed"),
-                              tr("Removing failed or was cancelled for: {names}. "
-                                 "Their leftovers were not touched.",
-                                 names=names(self._step.apps)), parent=self)
-            if output:
-                box.setDetailedText(output)
-            box.exec()
-        else:
-            self.removed = True
-        self.next_step()
+    def is_busy(self) -> bool:
+        return self.removal is not None and self.removal.running
 
-    def finish_leftovers(self) -> None:
-        failed = []
-        use_trash = self.trash_box.isChecked()
-        for leftover, app in self._leftovers:
-            if app.desktop_id in self._failed_apps:
-                continue
-            path = leftover.path
-            ok = False
-            if use_trash:
-                result = QFile.moveToTrash(str(path))
-                ok = result[0] if isinstance(result, tuple) else bool(result)
-            elif path.exists():
-                try:
-                    if path.is_dir() and not path.is_symlink():
-                        shutil.rmtree(path)
-                    else:
-                        path.unlink()
-                    ok = True
-                except OSError:
-                    ok = False
-            if not ok and path.exists():
-                failed.append(leftover.display)
-            else:
-                self.removed = True
-        done = [a for a in self.apps if a.desktop_id not in self._failed_apps]
-        if not done:
-            self.remove_button.setEnabled(True)
-            self.remove_button.setText(tr("Remove"))
-            return
-        if len(done) == 1:
-            message = tr("{name} was removed.", name=done[0].name)
+    def reject(self) -> None:
+        # Interrupting pacman halfway could leave the system in a broken state.
+        if not self.is_busy():
+            super().reject()
+
+    def closeEvent(self, event) -> None:
+        if self.is_busy():
+            event.ignore()
         else:
-            message = tr("Removed: {names}", names=names(done))
-        if failed:
-            message += "\n\n" + "\n".join(tr("Could not remove: {path}", path=p) for p in failed)
-            QMessageBox.warning(self, self.windowTitle(), message)
-        else:
-            QMessageBox.information(self, self.windowTitle(), message)
-        self.accept()
+            super().closeEvent(event)
 
 
 # --------------------------------------------------------------------------
