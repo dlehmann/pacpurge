@@ -27,7 +27,13 @@ sys.exit(main())
 EOF
 
   install -Dm644 data/pacpurge.desktop -t "$pkgdir/usr/share/applications/"
-  install -Dm644 data/pacpurge.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/"
+  local icons="$pkgdir/usr/share/icons/hicolor"
+  install -Dm644 data/pacpurge.svg -t "$icons/scalable/apps/"
+  # Simplified artwork stays legible at small sizes.
+  for size in 16 22 24 32; do
+    install -Dm644 data/pacpurge-small.svg "$icons/${size}x${size}/apps/pacpurge.svg"
+  done
+  install -Dm644 data/pacpurge-symbolic.svg -t "$icons/symbolic/apps/"
   install -Dm644 data/pacpurge-sync.path data/pacpurge-sync.service \
     -t "$pkgdir/usr/lib/systemd/user/"
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"

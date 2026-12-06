@@ -1,8 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect x="6" y="18" width="38" height="36" rx="4" fill="#d9a441"/>
-  <path d="M6 22 L14 10 H36 L44 22 Z" fill="#e8bd62"/>
-  <rect x="20" y="10" width="10" height="12" fill="#c48f2f"/>
-  <rect x="20" y="22" width="10" height="10" fill="#b37f22"/>
-  <circle cx="46" cy="44" r="15" fill="#d64541"/>
-  <path d="M39 37 L53 51 M53 37 L39 51" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22e0a1"/><stop offset="1" stop-color="#0d7a60"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b8763f"/><stop offset="1" stop-color="#6b3e1f"/>
+    </linearGradient>
+    <linearGradient id="straw" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f4b400"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbdca8"/><stop offset="1" stop-color="#f0c27e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background -->
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="url(#bg)"/>
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="url(#gloss)"/>
+
+  <!-- sparkles: freshly cleaned -->
+  <path d="M30 26 Q30 36 40 36 Q30 36 30 46 Q30 36 20 36 Q30 36 30 26 Z" fill="#ffffff"/>
+  <path d="M47 20 Q47 25 52 25 Q47 25 47 30 Q47 25 42 25 Q47 25 47 20 Z" fill="#ffffff" opacity=".8"/>
+
+  <!-- cardboard box -->
+  <ellipse cx="47" cy="102" rx="31" ry="8" fill="#003b2c" opacity=".25"/>
+  <polygon points="46,52 72,65 46,78 20,65" fill="url(#top)"/>
+  <polygon points="20,65 46,78 46,106 20,93" fill="#dda35a"/>
+  <polygon points="46,78 72,65 72,93 46,106" fill="#bd8140"/>
+  <path d="M20 65 L46 78 L72 65" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1"/>
+  <!-- tape -->
+  <polygon points="36.1,56.9 29.9,60.1 55.9,73.1 62.1,69.9" fill="#f7e9c8"/>
+  <polygon points="55.9,73.1 62.1,69.9 62.1,83.9 55.9,87.1" fill="#d9c08f"/>
+  <!-- shipping label -->
+  <polygon points="25,75 39,82 39,93 25,86" fill="#ffffff" opacity=".9"/>
+  <path d="M28 80 L36 84 M28 84 L36 88" stroke="#bd8140" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- swoosh -->
+  <path d="M50 112 Q70 117 92 110" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- broom -->
+  <g transform="translate(96,58) rotate(24)">
+    <rect x="-3.2" y="-40" width="6.4" height="38" rx="3.2" fill="url(#wood)"/>
+    <circle cx="0" cy="-40" r="3.6" fill="#5a3318"/>
+    <path d="M-12 5 L12 5 C14 18 18 28 21 37 Q0 43 -21 37 C-18 28 -14 18 -12 5 Z" fill="url(#straw)"/>
+    <path d="M-8 9 L-15 37 M-4 9 L-7.5 39 M0 9 L0 40 M4 9 L7.5 39 M8 9 L15 37"
+          stroke="#c98f00" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-21 37 Q0 43 21 37" fill="none" stroke="#d99a00" stroke-width="2" stroke-linecap="round"/>
+    <rect x="-12" y="-4" width="24" height="10" rx="2.5" fill="#e74c3c"/>
+    <rect x="-12" y="-4" width="24" height="3" rx="1.5" fill="#ff7b6e"/>
+    <rect x="-12" y="3" width="24" height="1.6" fill="#b52e22"/>
+  </g>
+
+  <!-- dust being swept away -->
+  <g fill="#ffffff">
+    <circle cx="101" cy="105" r="5" opacity=".55"/>
+    <circle cx="108" cy="100" r="3.8" opacity=".45"/>
+    <circle cx="94" cy="109" r="3.4" opacity=".5"/>
+    <circle cx="111" cy="92" r="1.8" opacity=".5"/>
+    <circle cx="104" cy="94" r="1.4" opacity=".6"/>
+  </g>
 </svg>

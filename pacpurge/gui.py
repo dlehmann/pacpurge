@@ -56,6 +56,14 @@ def app_icon(name: str) -> QIcon:
     return QIcon.fromTheme(name, QIcon.fromTheme("application-x-executable"))
 
 
+def pacpurge_icon() -> QIcon:
+    """The installed theme icon, or the one from the source tree when running
+    without installing (e.g. `python -m pacpurge`)."""
+    source_icon = Path(__file__).resolve().parent.parent / "data" / "pacpurge.svg"
+    fallback = QIcon(str(source_icon)) if source_icon.is_file() else QIcon.fromTheme("edit-delete")
+    return QIcon.fromTheme(APP_ICON, fallback)
+
+
 def secondary_label(text: str) -> QLabel:
     label = QLabel(text)
     label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
@@ -115,7 +123,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("pacpurge")
-        self.setWindowIcon(QIcon.fromTheme(APP_ICON, QIcon.fromTheme("edit-delete")))
+        self.setWindowIcon(pacpurge_icon())
         self.resize(560, 640)
         self.apps: list[core.App] = []
         self.rows: dict[str, AppRow] = {}

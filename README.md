@@ -1,4 +1,8 @@
-# pacpurge
+<p align="center">
+  <img src="data/pacpurge.svg" width="128" height="128" alt="pacpurge logo">
+</p>
+
+<h1 align="center">pacpurge</h1>
 
 Uninstall programs on CachyOS / Arch Linux **completely**: the package, its
 unneeded dependencies *and* the leftovers it created in your home folder
@@ -157,7 +161,7 @@ pacpurge/core.py          finding programs, packages and leftovers
 pacpurge/gui.py           Qt user interface
 pacpurge/integration.py   start menu integration
 pacpurge/i18n.py          German translation
-data/                     .desktop file, icon, systemd user units
+data/                     .desktop file, icons, systemd user units
 PKGBUILD                  package build script
 ```
 

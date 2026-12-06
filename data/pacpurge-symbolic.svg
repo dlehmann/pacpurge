@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <style id="current-color-scheme">.ColorScheme-Text { color: #232629; }</style>
+  <g class="ColorScheme-Text" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4.5 5.5 L8.5 7.5 V12.5 L4.5 14.5 L0.5 12.5 V7.5 Z M0.5 7.5 L4.5 9.5 L8.5 7.5 M4.5 9.5 V14.5" fill="none"/>
+    <path d="M12.6 8.4 L15 3.6" fill="none" stroke-width="1.2"/>
+    <polygon points="11.53,7.86 13.67,8.94 12.58,12.86 9.02,11.06" stroke-width=".6"/>
+    <circle cx="14" cy="14.5" r=".6" stroke="none"/>
+  </g>
+</svg>
