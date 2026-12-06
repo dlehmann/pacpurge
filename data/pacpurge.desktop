@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=pacpurge
+GenericName=Uninstall programs completely
+GenericName[de]=Programme vollständig deinstallieren
+Comment=Remove programs including their leftovers in your home folder
+Comment[de]=Programme samt ihrer Reste im Home-Ordner entfernen
+Exec=pacpurge
+Icon=pacpurge
+Terminal=false
+Categories=System;PackageManager;Qt;
+Keywords=uninstall;remove;purge;leftovers;package;deinstallieren;entfernen;
