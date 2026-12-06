@@ -47,7 +47,7 @@ package and can be removed cleanly again.
 2. Get the source and change into the folder:
 
    ```bash
-   git clone <repository-url> pacpurge
+   git clone https://github.com/dlehmann/pacpurge.git
    cd pacpurge
    ```
 

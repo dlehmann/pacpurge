@@ -3,6 +3,7 @@ pkgname=pacpurge
 pkgver=0.1.0
 pkgrel=1
 pkgdesc="Uninstall programs completely, including leftovers in your home folder"
+url="https://github.com/dlehmann/pacpurge"
 arch=('any')
 license=('MIT')
 depends=('python' 'pyside6' 'pacman' 'polkit')
