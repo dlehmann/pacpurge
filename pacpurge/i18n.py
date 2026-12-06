@@ -21,7 +21,6 @@ GERMAN = {
         "Entfernen fehlgeschlagen oder abgebrochen für: {names}. "
         "Deren Reste wurden nicht angefasst.",
     "Removed: {names}": "Entfernt: {names}",
-    "Show in start menu context menu": "Im Rechtsklick-Menü des Startmenüs anzeigen",
     "Remove {name} completely": "{name} vollständig entfernen",
     "Package": "Paket",
     "Remove {pkg}, including unneeded dependencies ({n})":
@@ -48,7 +47,6 @@ GERMAN = {
     "The package could not be removed:": "Das Paket konnte nicht entfernt werden:",
     "Could not remove: {path}": "Konnte nicht entfernt werden: {path}",
     "Program not found: {id}": "Programm nicht gefunden: {id}",
-    "Uninstall completely": "Vollständig deinstallieren",
     "Nothing selected.": "Nichts ausgewählt.",
 }
 

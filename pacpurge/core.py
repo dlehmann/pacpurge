@@ -51,10 +51,6 @@ CRITICAL_PACKAGES = {
     "kde-cli-tools", "cachyos-settings", "cachyos-hooks", "pacpurge", "flatpak",
 }
 
-PACPURGE_ACTION_ID = "pacpurge-uninstall"
-PACPURGE_MARKER = "X-Pacpurge-Source"
-
-
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:
     env = dict(os.environ, LC_ALL="C")
     return subprocess.run(cmd, capture_output=True, text=True, env=env)
@@ -190,10 +186,6 @@ def flatpak_apps() -> dict[str, tuple[str, int]]:
     return apps
 
 
-def is_generated_override(path: Path) -> bool:
-    return PACPURGE_MARKER in parse_desktop_file(path)
-
-
 def list_apps() -> list[App]:
     """Return all visible applications that belong to a pacman package or
     a flatpak. Desktop files shadowed by an earlier directory are skipped."""
@@ -205,12 +197,6 @@ def list_apps() -> list[App]:
             if desktop_id in seen:
                 continue
             entry = parse_desktop_file(path)
-            if PACPURGE_MARKER in entry:
-                # Our own override: use the original file instead.
-                original = Path(entry[PACPURGE_MARKER])
-                if not original.exists():
-                    continue
-                path, entry = original, parse_desktop_file(original)
             seen.add(desktop_id)
             if entry.get("Type") != "Application":
                 continue

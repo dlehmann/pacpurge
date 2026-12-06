@@ -19,11 +19,6 @@ def main() -> int:
     group.add_argument("--scan", metavar="DESKTOP_ID", nargs="+",
                        help="print what would be removed for programs (no changes)")
     group.add_argument("--list", action="store_true", help="list detected programs")
-    group.add_argument("--integrate", action="store_true",
-                       help="add 'Uninstall completely' to the start menu context menu")
-    group.add_argument("--unintegrate", action="store_true",
-                       help="remove the start menu integration again")
-    group.add_argument("--sync", action="store_true", help=argparse.SUPPRESS)
     group.add_argument("--screenshot", nargs="+", metavar="ARG",
                        help=argparse.SUPPRESS)
     args, qt_args = parser.parse_known_args()
@@ -60,17 +55,6 @@ def main() -> int:
                 print("    -")
         for step in core.removal_steps(plan, True):
             print(f"command:    {' '.join(step.command)}")
-        return 0
-
-    if args.integrate or args.unintegrate or args.sync:
-        from . import integration
-        if args.integrate:
-            print(f"Start menu integration enabled for {integration.enable()} programs.")
-        elif args.unintegrate:
-            integration.disable()
-            print("Start menu integration removed.")
-        else:
-            integration.sync()
         return 0
 
     from . import gui

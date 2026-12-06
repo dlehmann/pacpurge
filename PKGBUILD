@@ -7,8 +7,7 @@ url="https://github.com/dlehmann/pacpurge"
 arch=('any')
 license=('MIT')
 depends=('python' 'pyside6' 'pacman' 'polkit')
-optdepends=('flatpak: remove flatpak applications'
-            'kservice: refresh the Plasma start menu right away')
+optdepends=('flatpak: remove flatpak applications')
 source=()
 
 package() {
@@ -34,8 +33,6 @@ EOF
     install -Dm644 data/pacpurge-small.svg "$icons/${size}x${size}/apps/pacpurge.svg"
   done
   install -Dm644 data/pacpurge-symbolic.svg -t "$icons/symbolic/apps/"
-  install -Dm644 data/pacpurge-sync.path data/pacpurge-sync.service \
-    -t "$pkgdir/usr/lib/systemd/user/"
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
   install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname/"
 }

@@ -1,6 +1,0 @@
-[Unit]
-Description=Keep the pacpurge start menu entries in sync with installed programs
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/pacpurge --sync

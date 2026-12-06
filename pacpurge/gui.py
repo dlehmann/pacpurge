@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
-from . import core, integration
+from . import core
 from .i18n import tr
 
 APP_ICON = "pacpurge"
@@ -156,11 +156,6 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.list)
         layout.addWidget(self.stack, 1)
 
-        self.integration_box = QCheckBox(tr("Show in start menu context menu"))
-        self.integration_box.setChecked(integration.is_enabled())
-        self.integration_box.toggled.connect(self.toggle_integration)
-        layout.addWidget(self.integration_box)
-
         bottom = QHBoxLayout()
         self.count = secondary_label("")
         bottom.addWidget(self.count)
@@ -242,13 +237,6 @@ class MainWindow(QMainWindow):
         dialog.exec()
         if dialog.removed:
             self.load()
-
-    def toggle_integration(self, checked: bool) -> None:
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            integration.enable() if checked else integration.disable()
-        finally:
-            QApplication.restoreOverrideCursor()
 
 
 # --------------------------------------------------------------------------
@@ -484,8 +472,6 @@ class PlanDialog(QDialog):
             box.exec()
         else:
             self.removed = True
-            for app in self._step.apps:
-                integration.remove_override(app.desktop_id)
         self.next_step()
 
     def finish_leftovers(self) -> None:

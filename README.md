@@ -28,8 +28,6 @@ those leftovers, shows them to you and removes them together with the package.
 - Leftovers that might belong to another program are marked **unsure** and
   are not ticked by default.
 - Leftovers go to the trash by default, so you can restore them.
-- Optional: an **Uninstall completely** entry in the right-click menu of the
-  Plasma start menu.
 - English and German user interface (picked automatically from your system
   language).
 
@@ -80,11 +78,7 @@ makepkg -si
 
 ### Uninstalling
 
-Turn off the start menu integration first (if you enabled it), then remove
-the package:
-
 ```bash
-pacpurge --unintegrate
 sudo pacman -Rns pacpurge
 ```
 
@@ -98,22 +92,6 @@ sudo pacman -Rns pacpurge
    might need again.
 5. Click **Remove** and enter your password.
 
-### Start menu integration
-
-Tick **Show in start menu context menu** at the bottom of the main window.
-After that, right-click any program in the Plasma start menu and choose
-**Uninstall completely**.
-
-How it works: Plasma shows the "actions" of an application's `.desktop` file
-in the right-click menu. pacpurge writes a copy of each application's
-`.desktop` file with one extra action to `~/.local/share/applications`. Each
-copy is marked with `X-Pacpurge-Source=…`, so pacpurge only ever touches files
-it created itself; your own customised entries are left alone.
-
-A systemd user unit (`pacpurge-sync.path`) watches the system's application
-folders and updates the copies when you install, update or remove programs.
-Unticking the option removes all copies and disables the unit again.
-
 ### Command line
 
 ```bash
@@ -121,8 +99,6 @@ pacpurge                                   # open the main window
 pacpurge --uninstall firefox.desktop       # open the removal dialog directly
 pacpurge --scan firefox.desktop steam.desktop   # show what would be removed, change nothing
 pacpurge --list                            # list detected programs and their desktop IDs
-pacpurge --integrate                       # enable the start menu entry
-pacpurge --unintegrate                     # disable it again
 ```
 
 ## How leftovers are found
@@ -151,17 +127,14 @@ that was removed by mistake.
 - Python 3 and PySide6 (Qt 6)
 - polkit (`pkexec`) for the password prompt
 - Optional: Flatpak, to remove Flatpak applications
-- The start menu integration is made for KDE Plasma, but works with every
-  desktop that shows `.desktop` file actions (e.g. GNOME's dash).
 
 ## Project layout
 
 ```
 pacpurge/core.py          finding programs, packages and leftovers
 pacpurge/gui.py           Qt user interface
-pacpurge/integration.py   start menu integration
 pacpurge/i18n.py          German translation
-data/                     .desktop file, icons, systemd user units
+data/                     .desktop file and icons
 PKGBUILD                  package build script
 ```
 
