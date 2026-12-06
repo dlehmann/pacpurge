@@ -1,6 +1,6 @@
 # Local PKGBUILD: build from this repository with `makepkg -si`.
 pkgname=pacpurge
-pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc="Uninstall programs completely, including leftovers in your home folder"
 url="https://github.com/dlehmann/pacpurge"
