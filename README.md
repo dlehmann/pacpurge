@@ -41,49 +41,51 @@ those leftovers, shows them to you and removes them together with the package.
 
 ## Installation
 
-pacpurge comes with a `PKGBUILD`, so it's installed as a regular pacman
-package and can be removed cleanly again.
+Every release on GitHub comes with a ready-built pacman package, so pacpurge
+is installed like any other package and can be removed cleanly again.
 
-1. Install the build tools (only needed once):
+Install the latest release with one command:
 
-   ```bash
-   sudo pacman -S --needed base-devel git
-   ```
+```bash
+sudo pacman -U "$(curl -s https://api.github.com/repos/dlehmann/pacpurge/releases/latest | grep -o 'https://[^"]*\.pkg\.tar\.zst' | head -n 1)"
+```
 
-2. Get the source and change into the folder:
+Or do it by hand:
 
-   ```bash
-   git clone https://github.com/dlehmann/pacpurge.git
-   cd pacpurge
-   ```
-
-   If you already have the folder, just `cd` into it.
-
-3. Build and install the package:
+1. Open the [latest release](https://github.com/dlehmann/pacpurge/releases/latest)
+   and download `pacpurge-<version>-1-any.pkg.tar.zst`.
+2. Install it:
 
    ```bash
-   makepkg -si
+   sudo pacman -U ~/Downloads/pacpurge-*-any.pkg.tar.zst
    ```
 
-   `makepkg` installs the dependencies (`python`, `pyside6`, `polkit`), builds
-   the package and asks for your password to install it.
+pacman installs the dependencies (`python`, `pyside6`, `polkit`) from the
+official repositories. Each release also lists a `sha256sums.txt` if you
+want to check the download with `sha256sum -c sha256sums.txt`.
 
 pacpurge now shows up in your start menu under **System**. You can also start
 it from a terminal with `pacpurge`.
 
 ### Updating
 
-Pull the new version and build again:
-
-```bash
-git pull
-makepkg -si
-```
+Run the install command again. pacman replaces the old version.
 
 ### Uninstalling
 
 ```bash
 sudo pacman -Rns pacpurge
+```
+
+### Building from source
+
+If you'd rather build the package yourself:
+
+```bash
+sudo pacman -S --needed base-devel git
+git clone https://github.com/dlehmann/pacpurge.git
+cd pacpurge
+makepkg -si
 ```
 
 ## Usage
@@ -142,7 +144,26 @@ pacpurge/widgets.py       small shared widget helpers
 pacpurge/i18n.py          German translation
 data/                     .desktop file and icons
 PKGBUILD                  package build script
+.github/workflows/         release build
 ```
+
+## Releasing
+
+Releases are built by the GitHub workflow in
+`.github/workflows/release.yml`. To publish a new version:
+
+1. Set the same version in `PKGBUILD` (`pkgver`) and
+   `pacpurge/__init__.py` (`__version__`) and commit.
+2. Tag the commit and push the tag:
+
+   ```bash
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
+
+The workflow checks that the tag matches both versions, builds the package
+in an Arch Linux container and creates the release with the package and its
+checksum attached.
 
 ## License
 
