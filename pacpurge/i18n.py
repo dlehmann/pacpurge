@@ -78,6 +78,39 @@ GERMAN = {
         "Die Passwortabfrage wurde abgebrochen. Nicht entfernt: {names}.",
     "{names} could not be removed. The details show why.":
         "Nicht entfernt: {names}. Die Details zeigen, warum.",
+    # applications from the user's own menu folder
+    "Manual": "Manuell",
+    "Web app": "Web-App",
+    "Menu entry": "Menüeintrag",
+    "menu entry": "Menüeintrag",
+    "icon": "Icon",
+    "program": "Programm",
+    "Files in your home folder": "Dateien in deinem Home-Ordner",
+    "Part of a bigger installation.": "Teil einer größeren Installation.",
+    "Deletes everything in this folder.": "Löscht alles in diesem Ordner.",
+    "Your browser keeps {name} in its app list. Remove it at chrome://apps as well to "
+    "delete its data there.":
+        "Dein Browser führt {name} weiter in seiner App-Liste. Entferne die App auch unter "
+        "chrome://apps, um ihre Daten dort zu löschen.",
+    "pacpurge can only remove the menu entry of {name}, not the program it starts.":
+        "pacpurge kann nur den Menüeintrag von {name} entfernen, nicht das Programm, "
+        "das er startet.",
+    "Uninstall {name} with Steam (Steam asks you to confirm)":
+        "{name} über Steam deinstallieren (Steam fragt noch einmal nach)",
+    "Uninstall {n} Steam games with Steam": "{n} Steam-Spiele über Steam deinstallieren",
+    "Uninstall 1 Steam game with Steam": "1 Steam-Spiel über Steam deinstallieren",
+    "Uninstall {name} with Steam": "{name} über Steam deinstallieren",
+    "Steam asks you to confirm.": "Steam fragt noch einmal nach.",
+    "Steam could not be started.": "Steam konnte nicht gestartet werden.",
+    "Steam could not be started, so {names} stayed installed.":
+        "Steam konnte nicht gestartet werden. Nicht entfernt: {names}.",
+    "handed over to Steam": "an Steam übergeben",
+    "Move 1 file to the trash": "1 Datei in den Papierkorb verschieben",
+    "Move {n} files to the trash": "{n} Dateien in den Papierkorb verschieben",
+    "Delete 1 file": "1 Datei löschen",
+    "Delete {n} files": "{n} Dateien löschen",
+    "1 file": "1 Datei",
+    "{n} files": "{n} Dateien",
 }
 
 _lang = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")

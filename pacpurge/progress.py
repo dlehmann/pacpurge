@@ -180,6 +180,7 @@ class RemovalView(QWidget):
         self._leftovers_done: dict[str, list[core.Leftover]] = {}
         self._leftovers_failed: list[core.Leftover] = []
         self._problems: list[str] = []              # shown in the summary
+        self._handed_over: set[str] = set()         # removed by Steam after we're done
         self._buffer = ""
 
         outer = QVBoxLayout(self)
@@ -269,7 +270,9 @@ class RemovalView(QWidget):
             self.password_row = StepRow(tr("Confirm with your password"))
             rows.append(self.password_row)
         for step in self.steps:
-            if "pacman" in step.command:
+            if step.detached:
+                row = StepRow(tr("Uninstall {name} with Steam", name=step.apps[0].name), "", "Steam")
+            elif "pacman" in step.command:
                 n = len(self.plan.packages)
                 if "-Rcns" in step.command:
                     n += len(self.plan.dependents)
@@ -293,6 +296,11 @@ class RemovalView(QWidget):
         return page
 
     def _leftover_title(self, n: int) -> str:
+        if any(l.kind == "program" for l, _ in self.leftovers):
+            if self.use_trash:
+                return tr("Move {n} files to the trash", n=n) if n != 1 \
+                    else tr("Move 1 file to the trash")
+            return tr("Delete {n} files", n=n) if n != 1 else tr("Delete 1 file")
         if self.use_trash:
             return tr("Move {n} leftovers to the trash", n=n) if n != 1 \
                 else tr("Move 1 leftover to the trash")
@@ -340,12 +348,34 @@ class RemovalView(QWidget):
             self._set_step_number(self._row)
         self._append_log(f"$ {' '.join(self._step.command)}\n")
 
+        if self._step.detached:
+            QTimer.singleShot(0, self._start_detached)
+            return
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.process.readyReadStandardOutput.connect(self._on_output)
         self.process.finished.connect(self._on_finished)
         self.process.errorOccurred.connect(self._on_error)
         self.process.start(self._step.command[0], self._step.command[1:])
+
+    def _start_detached(self) -> None:
+        """Hand the step over to another program (Steam shows its own uninstall
+        dialog) instead of waiting for it."""
+        result = QProcess.startDetached(self._step.command[0], self._step.command[1:])
+        started = result[0] if isinstance(result, tuple) else bool(result)
+        if started:
+            self._row.set_state(StatusIcon.DONE, subtitle=tr("Steam asks you to confirm."))
+            self._package_removed.update(a.desktop_id for a in self._step.apps)
+            self._handed_over.update(a.desktop_id for a in self._step.apps)
+            self.removed_anything = True
+        else:
+            self._failed_apps.update(a.desktop_id for a in self._step.apps)
+            self._row.set_state(StatusIcon.FAILED, subtitle=tr("Steam could not be started."))
+            self._problems.append(tr("Steam could not be started, so {names} stayed installed.",
+                                     names=names(self._step.apps)))
+        self._append_log("\n")
+        self._set_progress(self._unit, 1.0)
+        self._next_step()
 
     def _append_log(self, text: str) -> None:
         cursor = self.log.textCursor()
@@ -471,7 +501,9 @@ class RemovalView(QWidget):
         QTimer.singleShot(0, self._remove_next_leftover)
 
     def _remove_leftover(self, leftover: core.Leftover) -> bool:
-        path = leftover.path
+        return all([self._remove_path(path) for path in leftover.paths])
+
+    def _remove_path(self, path) -> bool:
         if self.use_trash:
             result = QFile.moveToTrash(str(path))
             ok = result[0] if isinstance(result, tuple) else bool(result)
@@ -575,14 +607,23 @@ class RemovalView(QWidget):
         if app.desktop_id in self._failed_apps:
             return tr("still installed")
         parts = []
-        if app.desktop_id in self._package_removed and app.size:
+        done = self._leftovers_done.get(app.desktop_id, [])
+        if app.desktop_id in self._handed_over:
+            parts.append(tr("handed over to Steam"))
+        elif app.desktop_id in self._package_removed and app.size:
             parts.append(core.human_size(app.size))
-        n = len(self._leftovers_done.get(app.desktop_id, []))
-        if n:
+        elif app.from_user_menu and done:
+            parts.append(core.human_size(sum(l.size for l in done)))
+        n = len(done)
+        if n and app.from_user_menu:
+            parts.append(tr("{n} files", n=n) if n != 1 else tr("1 file"))
+        elif n:
             parts.append(tr("{n} leftovers", n=n) if n != 1 else tr("1 leftover"))
         return " · ".join(parts)
 
     def _freed_size(self) -> int:
-        packages = {a.package: a.size for a in self.apps if a.desktop_id in self._package_removed}
+        # Steam frees its space only once the user confirms its dialog.
+        packages = {a.package: a.size for a in self.apps if a.desktop_id in self._package_removed
+                    and a.desktop_id not in self._handed_over}
         leftovers = sum(l.size for ls in self._leftovers_done.values() for l in ls)
         return sum(packages.values()) + leftovers

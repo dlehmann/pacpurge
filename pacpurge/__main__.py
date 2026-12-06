@@ -46,10 +46,13 @@ def main() -> int:
             print(f"dependents: {' '.join(plan.dependents)}")
         if plan.flatpaks:
             print(f"flatpaks:   {' '.join(a.package for a in plan.flatpaks)}")
+        if plan.steam_games:
+            print(f"steam:      {' '.join(sorted({a.package for a in plan.steam_games}))}")
         for app in apps:
-            print(f"{app.name} ({app.package}, {app.source}) leftovers:")
+            print(f"{app.name} ({app.package}, {app.source}) files:")
             for leftover in plan.leftovers[app.desktop_id]:
-                flag = "" if leftover.certain else "  (unsure)"
+                flag = ("" if leftover.kind == "leftover" else f"  ({leftover.kind})") + \
+                       ("" if leftover.certain else "  (unsure)")
                 print(f"    {leftover.display:60} {core.human_size(leftover.size):>10}{flag}")
             if not plan.leftovers[app.desktop_id]:
                 print("    -")

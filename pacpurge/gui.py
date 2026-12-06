@@ -10,7 +10,7 @@ from PySide6.QtGui import QFont, QIcon
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
-    QPushButton, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
+    QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
 from . import core
@@ -72,7 +72,29 @@ def pill(text: str, warning: bool = False) -> QLabel:
     return label
 
 
-SOURCE_LABELS = {"pacman": "pacman", "aur": "AUR", "flatpak": "Flatpak"}
+SOURCE_LABELS = {
+    "pacman": "pacman", "aur": "AUR", "flatpak": "Flatpak", "appimage": "AppImage",
+    "manual": tr("Manual"), "steam": "Steam", "webapp": tr("Web app"), "entry": tr("Menu entry"),
+}
+
+
+def app_details(app: core.App) -> str:
+    """Second line under an application's name: package (or program) and size.
+    Steam and web app ids mean nothing to people, so they are left out."""
+    parts = [] if app.source in ("steam", "webapp") else [app.package]
+    if app.size:
+        parts.append(core.human_size(app.size))
+    return " · ".join(parts)
+
+
+def leftover_tag(leftover: core.Leftover) -> str:
+    if leftover.kind != "program":
+        return ""
+    if leftover.path.suffix == ".desktop":
+        return tr("menu entry")
+    if "icons" in leftover.path.parts or "pixmaps" in leftover.path.parts:
+        return tr("icon") + (f" ×{len(leftover.paths)}" if leftover.extra else "")
+    return tr("program")
 
 
 # --------------------------------------------------------------------------
@@ -100,8 +122,11 @@ class AppRow(QWidget):
         bold.setWeight(QFont.Weight.DemiBold)
         name.setFont(bold)
         text.addWidget(name)
-        details = app.package + (f" · {core.human_size(app.size)}" if app.size else "")
-        text.addWidget(secondary_label(details))
+        details = secondary_label(app_details(app))
+        # Long program paths must not widen the list; they are cut off instead.
+        details.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        details.setToolTip(app_details(app))
+        text.addWidget(details)
         layout.addLayout(text, 1)
 
         layout.addWidget(pill(SOURCE_LABELS.get(app.source, app.source)), 0,
@@ -278,8 +303,9 @@ class PlanDialog(QDialog):
             icon = QLabel()
             icon.setPixmap(app_icon(app.icon).pixmap(48, 48))
             header.addWidget(icon)
-            header.addWidget(QLabel(f"<b>{app.name}</b><br>{app.package} · "
-                                    f"{SOURCE_LABELS.get(app.source, app.source)}"), 1)
+            details = " · ".join(filter(None, [app_details(app),
+                                               SOURCE_LABELS.get(app.source, app.source)]))
+            header.addWidget(QLabel(f"<b>{app.name}</b><br>{details}"), 1)
         else:
             for app in self.apps[:8]:
                 icon = QLabel()
@@ -296,16 +322,25 @@ class PlanDialog(QDialog):
             app = self.apps[0]
             if app.source == "flatpak":
                 return tr("Remove flatpak {pkg} including its sandbox data", pkg=app.package)
+            if app.source == "steam":
+                return tr("Uninstall {name} with Steam (Steam asks you to confirm)", name=app.name)
             if len(plan.packages) > 1:
                 return tr("Remove {pkg}, including unneeded dependencies ({n})",
                           pkg=app.package, n=len(plan.packages) - 1)
             return tr("Remove {pkg}", pkg=app.package)
+        parts = []
         pkgs = plan.targets + [a.package for a in plan.flatpaks]
-        text = tr("Remove {n} packages", n=len(pkgs))
-        extra = len(plan.packages) - len(plan.targets)
-        if extra > 0:
-            text += " " + tr("(plus {n} unneeded dependencies)", n=extra)
-        return text
+        if pkgs:
+            text = tr("Remove {n} packages", n=len(pkgs))
+            extra = len(plan.packages) - len(plan.targets)
+            if extra > 0:
+                text += " " + tr("(plus {n} unneeded dependencies)", n=extra)
+            parts.append(text)
+        games = {a.package for a in plan.steam_games}
+        if games:
+            parts.append(tr("Uninstall {n} Steam games with Steam", n=len(games)) if len(games) > 1
+                         else tr("Uninstall 1 Steam game with Steam"))
+        return "; ".join(parts)
 
     def on_plan(self, plan: core.Plan) -> None:
         self.plan = plan
@@ -317,21 +352,25 @@ class PlanDialog(QDialog):
         self.pages.show()
         lay.addLayout(self.header())
 
-        lay.addWidget(section_title("package-x-generic",
-                                    tr("Package") if len(self.apps) == 1 else tr("Packages")))
+        has_packages = bool(plan.targets or plan.flatpaks or plan.steam_games)
+        if has_packages:
+            lay.addWidget(section_title("package-x-generic",
+                                        tr("Package") if len(self.apps) == 1 else tr("Packages")))
         if plan.error:
             err = QLabel(f"{tr('The package could not be removed:')}\n{plan.error}")
             err.setWordWrap(True)
             err.setStyleSheet("color: #d0453a;")
             lay.addWidget(err)
-        if not plan.error or plan.flatpaks:
+        if (plan.targets and not plan.error) or plan.flatpaks or plan.steam_games:
             self.package_box = QCheckBox(self.package_text(plan))
             self.package_box.setChecked(True)
             if plan.packages:
                 self.package_box.setToolTip("\n".join(plan.packages))
             lay.addWidget(self.package_box)
             if len(self.apps) > 1:
-                listing = secondary_label(", ".join(plan.packages + [a.package for a in plan.flatpaks]))
+                listing = secondary_label(", ".join(
+                    plan.packages + [a.package for a in plan.flatpaks]
+                    + list(dict.fromkeys(a.name for a in plan.steam_games))))
                 listing.setWordWrap(True)
                 listing.setContentsMargins(26, 0, 0, 0)
                 lay.addWidget(listing)
@@ -346,7 +385,23 @@ class PlanDialog(QDialog):
             if self.package_box is not None:
                 self.package_box.toggled.connect(self.dependents_box.setEnabled)
 
-        lay.addWidget(section_title("folder", tr("Leftovers found in your home folder")))
+        for app in self.apps:
+            hint = ""
+            if app.source == "webapp":
+                hint = tr("Your browser keeps {name} in its app list. Remove it at "
+                          "chrome://apps as well to delete its data there.", name=app.name)
+            elif app.source == "entry":
+                hint = tr("pacpurge can only remove the menu entry of {name}, not the "
+                          "program it starts.", name=app.name)
+            if hint:
+                label = secondary_label(hint)
+                label.setWordWrap(True)
+                label.setContentsMargins(0, 6, 0, 0)
+                lay.addWidget(label)
+
+        title = (tr("Files in your home folder") if any(a.from_user_menu for a in self.apps)
+                 else tr("Leftovers found in your home folder"))
+        lay.addWidget(section_title("folder", title))
         if any(plan.leftovers.values()):
             frame = QFrame()
             inner = QVBoxLayout(frame)
@@ -369,15 +424,22 @@ class PlanDialog(QDialog):
                     row = QHBoxLayout()
                     if len(self.apps) > 1:
                         row.addSpacing(20)
-                    box = QCheckBox(leftover.display)
+                    box = QCheckBox()
                     box.setFont(mono)
+                    # Long paths are shortened in the middle; the tooltip has them all.
+                    box.setText(box.fontMetrics().elidedText(
+                        leftover.display, Qt.TextElideMode.ElideMiddle, 340))
+                    box.setToolTip("\n".join(core._display_path(p) for p in leftover.paths))
                     box.setChecked(leftover.certain)
                     box.toggled.connect(self.update_summary)
                     row.addWidget(box, 1)
+                    if leftover_tag(leftover):
+                        row.addWidget(pill(leftover_tag(leftover)))
                     if not leftover.certain:
                         tag = pill(tr("unsure"), warning=True)
-                        tag.setToolTip(tr("May belong to another program. Check before removing."))
-                        box.setToolTip(tag.toolTip())
+                        tag.setToolTip(tr(leftover.note) if leftover.note else
+                                       tr("May belong to another program. Check before removing."))
+                        box.setToolTip(box.toolTip() + "\n\n" + tag.toolTip())
                         row.addWidget(tag)
                     row.addWidget(secondary_label(core.human_size(leftover.size)))
                     inner.addLayout(row)

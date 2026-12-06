@@ -12,13 +12,29 @@ unneeded dependencies *and* the leftovers it created in your home folder
 program writes into your home folder stays behind forever. pacpurge finds
 those leftovers, shows them to you and removes them together with the package.
 
+It doesn't stop at packages: everything with an entry in your start menu can
+be removed, including Flatpaks, AppImages, programs you unpacked by hand,
+Steam games and browser web apps.
+
 ![Main window](docs/screenshots/main-window.png)
 
 ## Features
 
 - Lists every program from your start menu with icon, package name, size and
-  origin (pacman, AUR or Flatpak). Critical system packages (Plasma, systemd,
-  kernel, …) are hidden so you can't break your desktop by accident.
+  origin. Critical system packages (Plasma, systemd, kernel, …) are hidden so
+  you can't break your desktop by accident.
+- Removes each kind of program the right way:
+
+  | Origin | How it's removed |
+  | --- | --- |
+  | pacman, AUR | `pacman -Rns` |
+  | Flatpak | `flatpak uninstall --delete-data` |
+  | Steam game | Steam's own uninstall dialog (`steam://uninstall/<id>`) |
+  | AppImage | the AppImage file, its menu entries and icon |
+  | Manual (unpacked archive, install script) | the program's folder, menu entries and icon |
+  | Web app (Chrome, Chromium, …) | its menu entry and icons |
+  | Menu entry (anything else) | the menu entry and icon only |
+
 - Tick one or several programs and remove them in one go. All pacman packages
   are removed in a single transaction, so you enter your password only once.
 - Shows what's going to be removed before anything happens:
@@ -34,6 +50,13 @@ those leftovers, shows them to you and removes them together with the package.
   freed. If pacman fails, the leftovers of the affected programs are kept.
 - English and German user interface (picked automatically from your system
   language).
+
+pacpurge also removes your own copy of a package's menu entry in
+`~/.local/share/applications`, if you customised it.
+
+A web app also stays in your browser's app list. Remove it at `chrome://apps`
+as well to delete its data there; browsers don't offer a way to do this from
+outside.
 
 | One program | Several programs |
 | --- | --- |
@@ -122,6 +145,27 @@ looks for matching entries in `~/.config`, `~/.cache`, `~/.local/share`,
   **unsure** and are not ticked by default.
 - Shared folders (`~/.config/autostart`, `~/.local/share/applications`, fonts,
   icons, keyrings, …) are never suggested.
+
+### Programs outside of packages
+
+Entries in `~/.local/share/applications` that no package owns are sorted by
+what they start:
+
+- `steam://rungameid/<id>`: a **Steam game**. Its size is read from Steam's
+  manifests; the uninstall itself is handed over to Steam.
+- `--app-id=<id>`: a browser **web app**.
+- A program in your home folder (or another folder you can write to): an
+  **AppImage** or a **manual** installation. pacpurge suggests the program
+  file, every menu entry that starts it, its icon and the folder it was
+  installed into (the outermost folder named after the program).
+  - A lone program in `~/.local/bin`, `~/bin` or `~/Applications` is the
+    whole installation and is ticked.
+  - A program somewhere inside a bigger installation is marked **unsure**.
+  - The folder of an AppImage is always **unsure**: AppImages often keep
+    their data next to them (Stability Matrix, for example, keeps all
+    downloaded models there).
+- Anything else is a plain **menu entry**: only the entry and its icon are
+  removed.
 
 The search is a heuristic: always look at the list before you click
 **Remove**. With the trash option enabled (default) you can restore anything
